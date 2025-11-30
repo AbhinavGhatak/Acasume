@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ACASUME — Anonymous Resume Screening</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#050006; --panel:#0c0a12; --accent1:#8a2be2; --accent2:#ff2d7a;
+  --muted:#9b89b8; --paper:#ffffff; --ink:#1a1a1a; --chip:#f3e9ff; --chip-text:#4b2d80;
+  --divider:#eceaf5; --success:#12b84a; --danger:#ff3d3d;
+}
+*{box-sizing:border-box}
+html,body{height:100%; margin:0; background:
+  radial-gradient(900px 300px at 10% 5%, rgba(138,43,226,0.06), transparent),
+  radial-gradient(1000px 500px at 90% 10%, rgba(255,45,122,0.05), transparent),
+  linear-gradient(180deg,#06010a 0%, #090012 100%);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial;
+  color:#efe8ff; -webkit-font-smoothing:antialiased; cursor:none;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* header */
+header{display:flex; align-items:center; justify-content:space-between; padding:18px 26px; border-bottom:1px solid rgba(138,43,226,0.08)}
+header h1{margin:0; font-size:20px; color:var(--accent1); letter-spacing:.6px}
+header .sub{color:var(--muted); font-size:13px}
+main{max-width:1200px; margin:26px auto; padding:12px 20px}
+
+/* cards + layout */
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:16px; padding:18px; border:1px solid rgba(138,43,226,0.08); box-shadow: 0 12px 60px rgba(138,43,226,0.06);}
+.two-col{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+@media (max-width:980px){ .two-col{grid-template-columns:1fr} }
+label{display:block; margin-bottom:6px; font-weight:700; color:var(--accent1); font-size:13px}
+input, textarea{width:100%; padding:12px 12px; border-radius:10px; background:transparent; border:1px solid rgba(138,43,226,0.12); color:#fff; font-size:14px}
+textarea{min-height:70px; resize:vertical}
+.tabs{display:flex; gap:12px; margin-bottom:12px}
+.tab{padding:10px 18px; border-radius:999px; cursor:pointer; background:transparent; color:var(--muted); border:1px solid rgba(138,43,226,0.12); font-weight:700}
+.tab.active{background:linear-gradient(90deg,var(--accent1),var(--accent2)); color:#fff; box-shadow: 0 8px 30px rgba(138,43,226,0.22)}
+.btn{padding:11px 16px; border-radius:12px; border:0; cursor:pointer; font-weight:800; color:#0a0810; background:linear-gradient(90deg,var(--accent2),var(--accent1)); box-shadow:0 8px 30px rgba(138,43,226,0.26)}
+.btn.ghost{background:transparent; color:var(--muted); border:1px solid rgba(138,43,226,0.16)}
+.logout{background:var(--danger); color:#fff; padding:9px 13px; border-radius:10px; border:0}
+h2{margin:0 0 8px 0; color:#ffe4f5}
+.muted{color:var(--muted); font-size:13px}
+
+/* File drop */
+.file-drop{border:2px dashed rgba(138,43,226,0.18); padding:28px; border-radius:12px; text-align:center; color:var(--muted); cursor:pointer}
+.file-drop:hover{border-color:var(--accent2); box-shadow:0 10px 40px rgba(138,43,226,0.18)}
+
+/* status chips */
+.token{font-weight:800; color:var(--accent2)}
+.status-pill{padding:6px 12px; border-radius:999px; background:var(--success); color:#062d16; font-weight:800; font-size:12px; letter-spacing:.4px}
+
+/* Resume paper styling */
+.resume-paper{background:var(--paper); color:var(--ink); border-radius:16px; border:1px solid var(--divider); box-shadow: 0 18px 60px rgba(0,0,0,.18); padding:20px;}
+.paper-title{font-size:18px; font-weight:800; color:#2b2b2b; margin-bottom:2px}
+.paper-sub{color:#6f6f76; font-size:12px; margin-bottom:14px}
+.paper-section{border-radius:12px; padding:14px 14px 12px 14px; margin-bottom:12px; background:#fff; border:1px solid #f1eef8}
+.sec-label{display:inline-flex; gap:8px; align-items:center; font-weight:900; color:#2d1a53; letter-spacing:.4px; border:2px solid #cdc0ff; padding:6px 10px; border-radius:10px; background:#f7f5ff; margin-bottom:10px}
+.sec-body{margin-top:8px; color:#222; line-height:1.6; font-size:14px; white-space:pre-wrap}
+ul.clean{margin:6px 0 0 18px}
+.badges{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px}
+.badge{background:var(--chip); color:var(--chip-text); padding:7px 12px; border-radius:999px; font-weight:800; font-size:13px; border:1px solid #e9dafb}
+
+/* blur name */
+.blur-name{ position:relative; display:inline-block; border-radius:6px; margin:0 2px; }
+.blur-name .blur-inner{ display:inline-block; color:transparent !important; -webkit-text-fill-color: transparent !important; filter: blur(6px); background:black; border-radius:6px; padding:0 6px; line-height:1.15; }
+.blur-name .lock{ position:absolute; right:4px; top:50%; transform:translateY(-50%); font-size:12px; background:linear-gradient(90deg,var(--accent1),var(--accent2)); color:white; padding:3px 6px; border-radius:999px; box-shadow:0 6px 18px rgba(138,43,226,0.22); }
+
+/* hide native cursor */
+body,html{ cursor:none !important; }
+
+/* custom arrow cursor container */
+#customCursor{position:fixed; left:0; top:0; pointer-events:none; z-index:10010; width:18px; height:24px; transform:translate(-50%,-50%) rotate(0deg); transition:transform 120ms linear; mix-blend-mode:screen}
+#customCursor svg path{ fill:#fff; stroke:rgba(45,5,60,0.9); stroke-width:0.5px; opacity:0.98; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
+
+/* ripple canvas */
+#rippleCanvas{ position:fixed; left:0; top:0; width:100vw; height:100vh; pointer-events:none; z-index:9999; }
+
+/* helpers */
+.hidden{display:none}
+footer{padding:20px; text-align:center; color:var(--muted); font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- Cursor & ripple elements -->
+<canvas id="rippleCanvas" aria-hidden="true"></canvas>
+<div id="customCursor" aria-hidden="true">
+  <svg viewBox="0 0 24 32" width="18" height="24" xmlns="http://www.w3.org/2000/svg">
+    <path d="M1 1 L18 12 L12 14 L14 22 L9 23 L7 15 L1 1 Z"/>
+  </svg>
+</div>
+
+<header>
+  <div>
+    <h1>ACASUME</h1>
+    <div class="sub">Anonymous Resume Screening — Black • Neon Violet</div>
+  </div>
+  <div id="headerActions"></div>
+</header>
+
+<main>
+  <!-- AUTH -->
+  <section id="authSection" class="card">
+    <div class="tabs">
+      <button id="tabApplicant" class="tab active" onclick="switchRole('applicant')">APPLICANT</button>
+      <button id="tabRecruiter" class="tab" onclick="switchRole('recruiter')">RECRUITER</button>
+    </div>
+
+    <div style="display:flex; gap:18px; align-items:flex-start;">
+      <div style="flex:1; min-width:260px">
+        <div id="loginBox">
+          <label>Email</label><input id="loginEmail" type="email" placeholder="you@example.com" />
+          <label>Password</label><input id="loginPassword" type="password" placeholder="password" />
+          <div style="display:flex; gap:12px; margin-top:12px;">
+            <button class="btn" onclick="login()">Login</button>
+            <button class="btn ghost" onclick="showRegister()">Register</button>
+          </div>
+          <div id="loginMsg" class="muted" style="margin-top:10px"></div>
+        </div>
+
+        <div id="registerBox" class="hidden" style="margin-top:12px">
+          <label>Full Name</label><input id="regName" type="text" />
+          <label>Email</label><input id="regEmail" type="email" />
+          <label>Password</label><input id="regPassword" type="password" />
+          <div id="applicantFields" style="margin-top:8px;">
+            <label>College</label><input id="regCollege" />
+            <label>Address</label><input id="regAddress" />
+            <label>Age</label><input id="regAge" type="number" />
+          </div>
+          <div id="recruiterFields" class="hidden" style="margin-top:8px">
+            <label>Company</label><input id="regCompany" />
+          </div>
+          <div style="display:flex; gap:12px; margin-top:10px">
+            <button class="btn" onclick="register()">Create</button>
+            <button class="btn ghost" onclick="showLogin()">Cancel</button>
+          </div>
+          <div id="regMsg" class="muted" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div style="flex:1.6">
+        <div class="card">
+          <h2>What is ACASUME?</h2>
+          <p class="muted">Upload a resume → ML model removes personal info → recruiters review a clean, structured, anonymized document.</p>
+          <div style="display:flex; gap:12px; margin-top:12px">
+            <div style="flex:1">
+              <div class="muted">API Host</div>
+              <div class="muted"><span id="apiHost"></span></div>
+            </div>
+            <div style="width:160px">
+              <div class="muted">Status</div>
+              <div class="muted" id="statusDot" style="margin-top:6px">Ready</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Applicant Dashboard -->
+  <section id="applicantDashboard" class="hidden" style="margin-top:18px;">
+    <div class="two-col">
+      <div class="card">
+        <h2>Applicant</h2>
+        <div class="muted">Welcome, <b id="applicantNameDisplay">Applicant</b></div>
+        <div style="margin-top:14px;">
+          <div class="muted">Your Details</div>
+          <div style="margin-top:8px;">
+            <div class="muted">Name: <b id="detName"></b></div>
+            <div class="muted">College: <b id="detCollege"></b></div>
+            <div class="muted">Age: <b id="detAge"></b></div>
+            <div class="muted">Email: <b id="detEmail"></b></div>
+            <div class="muted">Address: <b id="detAddress"></b></div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="logout" onclick="logout()">Logout</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Your Resumes (<span id="countRes">0</span>)</h2>
+        <div id="resumesList"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Upload Resume</h2>
+      <div class="file-drop" onclick="document.getElementById('fileInput').click()">📁 Click to select PDF/DOCX/TXT (Max 10MB)</div>
+      <input id="fileInput" type="file" accept=".pdf,.docx,.txt" class="hidden" onchange="uploadResume()" />
+      <div id="uploadMsg" class="muted" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- Recruiter Dashboard -->
+  <section id="recruiterDashboard" class="hidden" style="margin-top:18px;">
+    <div class="card" style="display:flex; align-items:center; justify-content:space-between">
+      <div>
+        <h2>Recruiter Dashboard</h2>
+        <div class="muted">Anonymous resumes listed below</div>
+      </div>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="resumeCardsContainer" style="margin-top:12px"></div>
+
+    <div id="resumeViewer" class="card hidden" style="margin-top:12px">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div><span class="token" id="viewerToken">#000000</span> <div class="muted" id="viewerMeta"></div></div>
+        <div id="viewerStatus" class="status-pill">pending</div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="muted" style="margin-bottom:8px">Anonymized Resume Content</div>
+        <div class="resume-paper">
+          <div class="paper-title">Anonymous Candidate</div>
+          <div class="paper-sub">Below sections are extracted & cleaned.</div>
+          <div id="viewerContent" class="resume-text"></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; margin-top:12px">
+        <button class="btn" onclick="reviewCurrent('approved')">Approve</button>
+        <button class="btn ghost" onclick="reviewCurrent('rejected')">Reject</button>
+        <button class="btn ghost" onclick="closeViewer()">Back</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>ACASUME • Local dev (http://localhost:5000)</footer>
+
+<script>
+/* ================== Utilities & API ================== */
+const API = window.location.origin + '/api';
+document.getElementById('apiHost').innerText = API;
+
+async function safeFetchJSON(url, opts){
+  try {
+    const res = await fetch(url, opts);
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const j = await res.json();
+      return { ok: res.ok, status: res.status, json: j };
+    } else {
+      const t = await res.text();
+      return { ok: res.ok, status: res.status, text: t };
+    }
+  } catch(e) {
+    return { ok: false, error: e.message };
+  }
+}
+function el(id){ return document.getElementById(id); }
+function val(id){ return el(id).value.trim(); }
+function setText(id, txt){ if (el(id)) el(id).innerText = txt; }
+function show(id){ if (el(id)) el(id).classList.remove('hidden'); }
+function hide(id){ if (el(id)) el(id).classList.add('hidden'); }
+
+/* ================== Auth state ================== */
+let role = 'applicant';
+let authToken = null;
+let currentUser = null;
+let currentViewedToken = null;
+
+function switchRole(r){
+  role = r;
+  el('tabApplicant').classList.toggle('active', r==='applicant');
+  el('tabRecruiter').classList.toggle('active', r==='recruiter');
+  el('applicantFields')?.classList.toggle('hidden', r!=='applicant');
+  el('recruiterFields')?.classList.toggle('hidden', r!=='recruiter');
+}
+function showRegister(){ hide('loginBox'); show('registerBox'); }
+function showLogin(){ hide('registerBox'); show('loginBox'); }
+
+/* ================== Auth actions ================== */
+async function register(){
+  const payload = { name: val('regName'), email: val('regEmail'), password: val('regPassword') };
+  if (!payload.name || !payload.email || !payload.password) { setText('regMsg','Please fill required fields.'); return; }
+  if (role === 'applicant'){ payload.college = val('regCollege'); payload.address = val('regAddress'); payload.age = Number(val('regAge')) || null; }
+  else payload.company = val('regCompany');
+  setText('regMsg','Registering...');
+  const r = await safeFetchJSON(`${API}/${encodeURIComponent(role)}/register`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  if (!r.ok) return setText('regMsg','Registration failed: ' + (r.json?.message || r.text || r.error));
+  setText('regMsg','Registered — please login.'); showLogin();
+}
+
+async function login(){
+  const payload = { email: val('loginEmail'), password: val('loginPassword') };
+  if (!payload.email || !payload.password) { setText('loginMsg','Enter email & password'); return; }
+  setText('loginMsg','Logging in...');
+  const r = await safeFetchJSON(`${API}/${encodeURIComponent(role)}/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  if (!r.ok) { setText('loginMsg','Login failed: ' + (r.json?.message || r.text || r.error)); return; }
+  authToken = r.json.token; currentUser = r.json.user;
+  localStorage.setItem('acasume_token', authToken); localStorage.setItem('acasume_role', role); localStorage.setItem('acasume_user', JSON.stringify(currentUser));
+  openDashboard();
+}
+function logout(){ localStorage.removeItem('acasume_token'); localStorage.removeItem('acasume_role'); localStorage.removeItem('acasume_user'); authToken=null; currentUser=null; role='applicant'; location.reload(); }
+
+function openDashboard(){
+  hide('authSection');
+  if (role === 'applicant'){
+    show('applicantDashboard');
+    setText('applicantNameDisplay', currentUser.name);
+    setText('detName', currentUser.name);
+    setText('detCollege', currentUser.college || '—');
+    setText('detAge', currentUser.age || '—');
+    setText('detEmail', currentUser.email);
+    setText('detAddress', currentUser.address || '—');
+    loadMyResume();
+  } else {
+    show('recruiterDashboard'); loadResumes();
+  }
+}
+
+/* ================== Upload & applicant preview ================== */
+async function uploadResume(){
+  const f = el('fileInput').files[0];
+  if (!f) return setText('uploadMsg','Pick a file first.');
+  const fd = new FormData(); fd.append('resume', f);
+  setText('uploadMsg','Uploading & processing...');
+  const r = await safeFetchJSON(`${API}/applicant/upload-resume`, { method:'POST', headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {}, body: fd });
+  if (!r.ok) return setText('uploadMsg','Upload failed: ' + (r.json?.message || r.text || r.error));
+  setText('uploadMsg','Uploaded. Token: ' + r.json.token_number);
+  await loadMyResume();
+}
+
+async function loadMyResume(){
+  const r = await safeFetchJSON(`${API}/applicant/my-resume`, { headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {} });
+  const list = el('resumesList'); if (!list) return;
+  list.innerHTML = '';
+  if (!r.ok) return;
+  const res = r.json.resume; if (!res) return;
+  setText('countRes', 1);
+  const wrap = document.createElement('div'); wrap.className='card';
+  wrap.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div><span class="token">${res.token_number}</span></div>
+      <div><span class="status-pill">${res.status}</span></div>
+    </div>
+    <div class="resume-paper">
+      <div class="paper-title">Your Anonymized Resume</div>
+      <div class="paper-sub">Preview shown exactly as recruiters see it.</div>
+      <div class="resume-text">${renderResumePaper(res)}</div>
+    </div>`;
+  list.appendChild(wrap);
+  blurNames();
+}
+
+/* ================== Recruiter listing/viewing/review ================== */
+async function loadResumes(){
+  const r = await safeFetchJSON(`${API}/recruiter/resumes`, { headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {} });
+  const container = el('resumeCardsContainer'); if (!container) return;
+  container.innerHTML = '';
+  if (!r.ok) { container.innerHTML = '<div class="muted">Failed to load resumes</div>'; return; }
+  (r.json.resumes || []).forEach(it=>{
+    const card = document.createElement('div'); card.className='card'; card.style.cursor='pointer';
+    card.onclick = ()=> viewResume(it.token_number);
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div><span class="token">${it.token_number}</span><div class="muted">Submitted: ${new Date(it.submitted_at).toLocaleString()}</div></div>
+      <div><span class="status-pill">${it.status}</span></div></div>`;
+    container.appendChild(card);
+  });
+}
+
+async function viewResume(token){
+  currentViewedToken = token;
+  const r = await safeFetchJSON(`${API}/recruiter/resume/${encodeURIComponent(token)}`, { headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {} });
+  if (!r.ok) return alert('Failed to load resume: ' + (r.json?.message || r.text || r.error));
+  const res = r.json.resume;
+  setText('viewerToken', res.token_number);
+  setText('viewerMeta', 'Submitted: ' + new Date(res.submitted_at).toLocaleString());
+  setText('viewerStatus', res.status || 'pending');
+  el('viewerContent').innerHTML = renderResumePaper(res);
+  show('resumeViewer');
+  blurNames();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function closeViewer(){ currentViewedToken = null; hide('resumeViewer'); }
+
+async function reviewCurrent(decision){
+  if (!currentViewedToken) return;
+  const r = await safeFetchJSON(`${API}/recruiter/review/${encodeURIComponent(currentViewedToken)}`, { method:'POST', headers: { 'Content-Type':'application/json', ...(authToken?{'Authorization':'Bearer '+authToken}:{}) }, body: JSON.stringify({ decision }) });
+  if (!r.ok) return alert('Review failed: ' + (r.json?.message || r.text || r.error));
+  alert(r.json.message || 'Done'); closeViewer(); loadResumes();
+}
+
+/* ================== Structured rendering for resume paper ================== */
+function normalizedSections(sections){
+  if (!sections) return {};
+  if (typeof sections === 'string'){
+    const parts = sections.split(/\n\s*\n/).filter(Boolean);
+    const out = {};
+    parts.forEach((p, i) => out['section_' + (i + 1)] = p.trim());
+    return out;
+  }
+  return sections;
+}
+function escapeHtml(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderResumePaper(resume){
+  const sections = normalizedSections(resume.sections);
+  const hasStructured = Object.keys(sections).length > 0;
+  if (!hasStructured){
+    return `<div class="paper-section"><div class="sec-label">ANONYMIZED RESUME</div><div class="sec-body">${escapeHtml(resume.redacted_text || '')}</div></div>`;
+  }
+  const order = ['skills','experience','internships','projects','education','certifications','achievements','other'];
+  const pretty = { skills:'SKILLS', experience:'EXPERIENCE', internships:'INTERNSHIPS', projects:'PROJECTS', education:'EDUCATION', certifications:'CERTIFICATIONS', achievements:'ACHIEVEMENTS', other:'OTHER' };
+  let html = '';
+  order.forEach(key=>{
+    let value = sections[key];
+    if (!value){
+      for (const k of Object.keys(sections)) if (k.toLowerCase().includes(key)) { value = sections[k]; break; }
+    }
+    if (!value) return;
+    if (key === 'skills'){
+      let skills = Array.isArray(value)? value.map(String) : String(value).split(/[\n,•·•●]+/).map(s=>s.trim()).filter(Boolean);
+      const chips = skills.map(s=>`<span class="badge">${escapeHtml(s)}</span>`).join('');
+      html += `<div class="paper-section"><div class="sec-label">SKILLS</div><div class="badges">${chips || '<span class="muted">—</span>'}</div></div>`;
+      return;
+    }
+    const str = Array.isArray(value)? value.join('\n') : (typeof value === 'object'? Object.entries(value).map(([a,b])=>`${a}: ${b}`).join('\n') : String(value));
+    const lines = str.split('\n').map(l=>l.trim()).filter(Boolean);
+    const isBulleted = lines.length > 1 && lines.every(l => /^[-•▪]/.test(l));
+    let bodyHtml = '';
+    if (isBulleted){
+      bodyHtml = `<ul class="clean">` + lines.map(l=>`<li>${escapeHtml(l.replace(/^[-•▪]\s*/,''))}</li>`).join('') + `</ul>`;
+    } else {
+      bodyHtml = lines.map(l=>`<div>${escapeHtml(l)}</div>`).join('');
+    }
+    html += `<div class="paper-section"><div class="sec-label">${pretty[key]}</div><div class="sec-body">${bodyHtml}</div></div>`;
+  });
+  if (!html) {
+    for (const k of Object.keys(sections)) html += `<div class="paper-section"><div class="sec-label">${escapeHtml(k.toUpperCase())}</div><div class="sec-body">${escapeHtml(String(sections[k]))}</div></div>`;
+  }
+  return html;
+}
+
+/* ================== Name blurring logic ================== */
+function createBlurSpan(text){
+  const esc = escapeHtml(text);
+  return `<span class="blur-name"><span class="blur-inner">${esc}</span><span class="lock">🔒</span></span>`;
+}
+
+function blurNames(){
+  const blocks = document.querySelectorAll('.resume-text');
+  if (!blocks || !blocks.length) return;
+  const nameRegex = /\b([A-Z]{2,}(?:\s+[A-Z]{2,}){0,3})\b/g;
+  const tokenRegex = /\[(?:NAME|EMAIL|PHONE|LINKEDIN|GITHUB|ADDRESS|WEBSITE|URL) REDACTED\]/gi;
+  const exclusions = new Set(['SKILLS','EDUCATION','EXPERIENCE','PROJECTS','CERTIFICATIONS','SUMMARY','PROFILE','OBJECTIVE','INTERNSHIPS','ACHIEVEMENTS']);
+
+  blocks.forEach(block=>{
+    // replace tokens like [NAME REDACTED]
+    block.innerHTML = block.innerHTML.replace(tokenRegex, m=>createBlurSpan(m.replace(/\[|\]/g,'')));
+
+    // walk text nodes to replace uppercase names safely
+    const tmp = document.createElement('div'); tmp.innerHTML = block.innerHTML;
+
+    (function walk(node){
+      if (node.nodeType === Node.TEXT_NODE){
+        const text = node.nodeValue;
+        if (!text || !/[A-Z]{2,}/.test(text)) return;
+        const frag = document.createDocumentFragment();
+        let lastIndex = 0;
+        text.replace(nameRegex, (match, g1, offset) => {
+          const before = text.slice(lastIndex, offset);
+          if (before) frag.appendChild(document.createTextNode(before));
+          lastIndex = offset + match.length;
+          const clean = match.trim();
+          if (exclusions.has(clean) || clean.length <= 2) frag.appendChild(document.createTextNode(match));
+          else {
+            const span = document.createElement('span');
+            span.innerHTML = createBlurSpan(clean);
+            frag.appendChild(span);
+          }
+          return match;
+        });
+        const rest = text.slice(lastIndex);
+        if (rest) frag.appendChild(document.createTextNode(rest));
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName !== 'SCRIPT') {
+        if (node.classList && node.classList.contains('blur-name')) return; // skip already blurred spans
+        const children = Array.from(node.childNodes);
+        for (const c of children) walk(c);
+      }
+    })(tmp);
+
+    block.innerHTML = tmp.innerHTML;
+
+    // adjust blur widths by text length
+    block.querySelectorAll('.blur-name').forEach(sp=>{
+      const inner = sp.querySelector('.blur-inner');
+      const text = inner ? inner.textContent || inner.innerText : '';
+      const len = Math.max(4, (text||'').length);
+      const w = Math.min(Math.max(6, Math.round(len*0.6)+2), 36);
+      inner.style.minWidth = w + 'ch';
+      inner.style.display = 'inline-block';
+    });
+  });
+}
+
+/* ================== Ripple + arrow cursor ================== */
+(function setupCursorAndRipples(){
+  const canvas = el('rippleCanvas');
+  const ctx = canvas.getContext('2d', { alpha:true });
+  const DPR = Math.max(1, window.devicePixelRatio || 1);
+
+  let W = innerWidth, H = innerHeight;
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  resize(); window.addEventListener('resize', resize);
+
+  const ripples = [];
+  const MAX_RIPPLES = 120;
+  let lastMoveTime = 0;
+  const MOVE_THROTTLE = 45; // ms
+
+  const arrow = el('customCursor');
+  let lastX = W/2, lastY = H/2, lastAngle = 0;
+
+  function spawnRipple(x,y,isClick=false){
+    ripples.push({
+      x, y,
+      r: isClick ? (10 + Math.random()*6) : (2 + Math.random()*2),
+      max: isClick ? (110 + Math.random()*60) : (50 + Math.random()*30),
+      life: 0,
+      speed: isClick ? (2.4 + Math.random()*0.6) : (1.6 + Math.random()*0.6),
+      alpha: isClick ? 0.85 : (0.45 + Math.random()*0.2),
+    });
+    if (ripples.length > MAX_RIPPLES) ripples.splice(0, ripples.length - MAX_RIPPLES);
+  }
+
+  window.addEventListener('mousemove', (e)=>{
+    const x = e.clientX, y = e.clientY;
+    arrow.style.left = x + 'px'; arrow.style.top = y + 'px';
+    const dx = x - lastX, dy = y - lastY;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5){
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      const diff = ((((angle - lastAngle) + 180) % 360) - 180);
+      lastAngle += diff * 0.25;
+      arrow.style.transform = `translate(-50%,-50%) rotate(${lastAngle}deg)`;
+      lastAngle = (lastAngle + 360) % 360;
+    }
+    lastX = x; lastY = y;
+    const now = Date.now();
+    if (now - lastMoveTime > MOVE_THROTTLE){
+      lastMoveTime = now;
+      spawnRipple(x,y,false);
+    }
+  });
+
+  window.addEventListener('mousedown', (e)=> spawnRipple(e.clientX, e.clientY, true));
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for (let i = ripples.length - 1; i >= 0; i--){
+      const p = ripples[i];
+      p.life += p.speed;
+      const prog = p.life / p.max;
+      if (prog >= 1){ ripples.splice(i,1); continue; }
+      const radius = p.r + prog * p.max;
+      const alpha = (1 - prog) * p.alpha;
+      // radial gradient
+      const g = ctx.createRadialGradient(p.x, p.y, Math.max(1, radius*0.02), p.x, p.y, radius);
+      g.addColorStop(0, `rgba(138,43,226, ${alpha*0.035})`);
+      g.addColorStop(0.4, `rgba(255,45,122, ${alpha*0.06})`);
+      g.addColorStop(0.85, `rgba(255,255,255, ${alpha*0.02})`);
+      g.addColorStop(1, `rgba(0,0,0,0)`);
+      ctx.beginPath();
+      ctx.fillStyle = g;
+      ctx.arc(p.x, p.y, radius, 0, Math.PI*2);
+      ctx.fill();
+      // outline ring
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(138,43,226, ${alpha*0.12})`;
+      ctx.lineWidth = Math.min(3, 2 + (1-prog)*2);
+      ctx.arc(p.x, p.y, radius, 0, Math.PI*2);
+      ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+/* ================== Init ================== */
+window.addEventListener('load', ()=>{
+  const tk = localStorage.getItem('acasume_token'), rl = localStorage.getItem('acasume_role'), usr = localStorage.getItem('acasume_user');
+  if (tk && rl && usr){ authToken = tk; role = rl; currentUser = JSON.parse(usr); switchRole(role); openDashboard(); } else switchRole('applicant');
+});
+</script>
+</body>
+</html>
